@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工资自动计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2563eb',
+            secondary: '#f97316',
+            neutral: '#f3f4f6',
+            dark: '#1f2937'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .card-shadow {
+        box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 0 8px 10px -6px rgba(37, 99, 235, 0.1);
+      }
+      .input-focus {
+        @apply border-primary ring-2 ring-primary/20 outline-none;
+      }
+      .result-box {
+        background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center py-8 px-4">
+  <div class="w-full max-w-xl bg-white rounded-2xl card-shadow p-6 md:p-8">
+    <!-- 标题 -->
+    <div class="text-center mb-8">
+      <div class="inline-block p-3 bg-primary/10 rounded-full mb-3">
+        <i class="fa fa-calculator text-2xl text-primary"></i>
+      </div>
+      <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-dark">员工工资计算器</h1>
+      <p class="text-gray-500 mt-2 text-sm">自动核算当月实发工资</p>
+    </div>
+
+    <!-- 计算公式说明 -->
+    <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-6 text-sm text-blue-800">
+      <h3 class="font-semibold mb-2 flex items-center gap-2">
+        <i class="fa fa-file-text-o"></i> 核算规则
+      </h3>
+      <p class="leading-relaxed">
+        提成 = (业绩 - 耗材 - 聚餐费) × 0.9 × 0.2<br>
+        应发合计 = 提成 + 底薪2500 + 正畸补贴300 + 聚餐费<br>
+        实发工资 = 应发合计 - 医保750 - 养老金300
+      </p>
+    </div>
+
+    <!-- 输入表单 -->
+    <div class="space-y-5">
+      <div>
+        <label class="block text-gray-700 font-medium mb-1.5">
+          <i class="fa fa-line-chart text-primary mr-1"></i> 当月业绩（元）
+        </label>
+        <input type="number" id="business" placeholder="请输入业绩金额"
+          class="w-full border border-gray-300 rounded-lg px-4 py-2.5 transition-all focus:input-focus" min="0" step="0.01">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-700 font-medium mb-1.5">
+            <i class="fa fa-wrench text-gray-600 mr-1"></i> 耗材费用（元）
+          </label>
+          <input type="number" id="cost" placeholder="耗材"
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 transition-all focus:input-focus" min="0" step="0.01">
+        </div>
+        <div>
+          <label class="block text-gray-700 font-medium mb-1.5">
+            <i class="fa fa-cutlery text-gray-600 mr-1"></i> 聚餐费用（元）
+          </label>
+          <input type="number" id="dinner" placeholder="聚餐"
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 transition-all focus:input-focus" min="0" step="0.01">
+        </div>
+      </div>
+
+      <button onclick="calcSalary()"
+        class="w-full py-3 rounded-lg text-white font-medium text-lg result-box hover:opacity-95 transition-all active:scale-[0.98]">
+        <i class="fa fa-calculator mr-2"></i> 立即计算工资
+      </button>
+    </div>
+
+    <!-- 计算结果区域 -->
+    <div id="resultWrap" class="mt-8 hidden">
+      <div class="border-t border-gray-200 pt-6 space-y-4">
+        <div class="flex justify-between items-center text-gray-600">
+          <span>当月提成：</span>
+          <span id="commission" class="font-medium"></span>
+        </div>
+        <div class="flex justify-between items-center text-gray-600">
+          <span>底薪：</span>
+          <span class="font-medium">2500.00 元</span>
+        </div>
+        <div class="flex justify-between items-center text-gray-600">
+          <span>正畸补贴：</span>
+          <span class="font-medium">300.00 元</span>
+        </div>
+        <div class="flex justify-between items-center text-gray-600">
+          <span>加回聚餐费：</span>
+          <span id="showDinner" class="font-medium"></span>
+        </div>
+        <div class="flex justify-between items-center text-gray-600">
+          <span class="text-red-500">扣除医保：</span>
+          <span class="font-medium text-red-500">-750.00 元</span>
+        </div>
+        <div class="flex justify-between items-center text-gray-600">
+          <span class="text-red-500">扣除养老金：</span>
+          <span class="font-medium text-red-500">-300.00 元</span>
+        </div>
+        <!-- 最终实发 -->
+        <div class="result-box text-white p-4 rounded-xl mt-3">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold text-lg">✅ 当月实发工资</span>
+            <span id="finalSalary" class="text-2xl font-bold"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function calcSalary() {
+      // 获取输入值，为空则默认0
+      const business = Number(document.getElementById('business').value) || 0;
+      const cost = Number(document.getElementById('cost').value) || 0;
+      const dinner = Number(document.getElementById('dinner').value) || 0;
+
+      // 1. 计算提成：(业绩 - 耗材 - 聚餐费) * 0.9 * 0.2
+      let commission = (business - cost - dinner) * 0.9 * 0.2;
+      if (commission < 0) commission = 0; // 提成最低0，不会负数
+
+      // 2. 应发合计 = 提成 + 底薪2500 + 正畸300 + 聚餐费
+      let totalBeforeDeduct = commission + 2500 + 300 + dinner;
+
+      // 3. 实发 = 应发 - 医保750 - 养老金300
+      let finalPay = totalBeforeDeduct - 750 - 300;
+
+      // 格式化保留2位小数
+      const formatNum = (num) => num.toFixed(2) + ' 元';
+
+      // 赋值展示
+      document.getElementById('commission').innerText = formatNum(commission);
+      document.getElementById('showDinner').innerText = formatNum(dinner);
+      document.getElementById('finalSalary').innerText = formatNum(finalPay);
+
+      // 显示结果区域
+      document.getElementById('resultWrap').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
